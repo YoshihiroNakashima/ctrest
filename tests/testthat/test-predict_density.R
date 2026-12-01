@@ -415,3 +415,36 @@ test_that("the stored formula is a string, so the result does not carry an envir
   }
   expect_lt(length(serialize(make_dm(), NULL)), 1e5)
 })
+
+# ---- print.ResultDensity ----
+
+test_that("print.ResultDensity shows the predicted density and points to predict()", {
+  obj_cov <- obj2
+  obj_cov$model <- "RAD-REST"; obj_cov$stay_family <- "lognormal"; obj_cov$WAIC <- 10
+  obj_cov$summary_prediction <- .summary_prediction(obj2)
+  expect_s3_class(obj_cov$summary_prediction, "tbl_df")
+  expect_lte(nrow(obj_cov$summary_prediction), 15)
+  out <- capture.output(res <- withVisible(print(obj_cov)))
+  expect_false(res$visible)
+  expect_true(any(grepl("--- Density predicted from covariates ---", out, fixed = TRUE)))
+  expect_true(any(grepl("# Type: typical = density of a typical camera", out, fixed = TRUE)))
+  expect_true(any(grepl("Predicted density  : $summary_prediction, predict(x, newdata)", out, fixed = TRUE)))
+  expect_false(any(grepl("Full table: '$summary_prediction'", out, fixed = TRUE)))
+
+  # a long table (3 species x 10 values x 2 types) is truncated to 15 rows
+  obj_long <- obj_cov
+  obj_long$summary_prediction <- .summary_prediction(obj2, data.frame(Year = seq(0, 1, length.out = 10)))
+  expect_equal(nrow(obj_long$summary_prediction), 60)
+  out_long <- capture.output(print(obj_long))
+  expect_true(any(grepl("45 more rows", out_long, fixed = TRUE)))
+  expect_true(any(grepl("Full table: '$summary_prediction'. Other covariate values: predict(x, newdata).", out_long, fixed = TRUE)))
+
+  # no covariates: no prediction table; predict() is pointed to instead of $summary_prediction
+  obj_nocov <- obj0
+  obj_nocov$summary_prediction <- .summary_prediction(obj0)
+  expect_null(obj_nocov$summary_prediction)
+  out0 <- capture.output(print(obj_nocov))
+  expect_false(any(grepl("Density predicted from covariates", out0, fixed = TRUE)))
+  expect_true(any(grepl("Predicted density  : predict(x)", out0, fixed = TRUE)))
+  expect_false(any(grepl("$summary_prediction", out0, fixed = TRUE)))
+})

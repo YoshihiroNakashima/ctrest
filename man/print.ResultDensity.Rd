@@ -7,7 +7,8 @@
 \method{print}{ResultDensity}(x, ...)
 }
 \arguments{
-\item{x}{An object of class \code{"ResultDensity"}, as returned by \code{bayes_rest}.}
+\item{x}{An object of class \code{"ResultDensity"}, as returned by
+\code{\link{bayes_rest}} or \code{\link{bayes_rest_multi}}.}
 
 \item{...}{Additional arguments (currently unused).}
 }
@@ -15,6 +16,16 @@
 Invisibly returns \code{x}.
 }
 \description{
-Displays a formatted summary of the output from \code{bayes_rest}, including
-model comparison (WAIC), posterior density estimates, and convergence diagnostics.
+Displays a formatted summary of the output of \code{\link{bayes_rest}} or
+\code{\link{bayes_rest_multi}}: the model comparison (WAIC), the posterior
+estimates (density, mean staying time and, for RAD-REST, mean number of
+passes), the convergence diagnostics (Rhat), the station-level and
+transect-level densities and, when the density model has covariates, the
+first rows of the density predicted from the covariates
+(\code{$summary_prediction}; see \code{\link{predict.ResultDensity}}).
+Long tables are truncated to 15 rows; the full tables are stored in the
+object, as listed in the notes at the end of the output.
+}
+\seealso{
+\code{\link{predict.ResultDensity}} for density predicted from covariates.
 }

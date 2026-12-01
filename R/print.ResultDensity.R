@@ -1,15 +1,24 @@
 #' Print method for ResultDensity objects
 #'
-#' Displays a formatted summary of the output from \code{bayes_rest}, including
-#' model comparison (WAIC), posterior density estimates, and convergence diagnostics.
+#' Displays a formatted summary of the output of \code{\link{bayes_rest}} or
+#' \code{\link{bayes_rest_multi}}: the model comparison (WAIC), the posterior
+#' estimates (density, mean staying time and, for RAD-REST, mean number of
+#' passes), the convergence diagnostics (Rhat), the station-level and
+#' transect-level densities and, when the density model has covariates, the
+#' first rows of the density predicted from the covariates
+#' (\code{$summary_prediction}; see \code{\link{predict.ResultDensity}}).
+#' Long tables are truncated to 15 rows; the full tables are stored in the
+#' object, as listed in the notes at the end of the output.
 #'
-#' @param x An object of class \code{"ResultDensity"}, as returned by \code{bayes_rest}.
+#' @param x An object of class \code{"ResultDensity"}, as returned by
+#'   \code{\link{bayes_rest}} or \code{\link{bayes_rest_multi}}.
 #' @param ... Additional arguments (currently unused).
 #'
 #' @return Invisibly returns \code{x}.
+#' @seealso \code{\link{predict.ResultDensity}} for density predicted from covariates.
 #' @export
 print.ResultDensity <- function(x, ...) {
-  species_label <-   species_label <- if (!is.null(x$target_species)) paste(x$target_species, collapse = ", ") else "Unknown"
+  species_label <- if (!is.null(x$target_species)) paste(x$target_species, collapse = ", ") else "Unknown"
   model_label   <- if (!is.null(x$model))          x$model          else "Unknown"
   family_label  <- if (!is.null(x$stay_family))    x$stay_family    else "Unknown"
 
@@ -76,6 +85,29 @@ print.ResultDensity <- function(x, ...) {
     print(x$summary_transect, row.names = FALSE)
   }
 
+  # --- Density predicted from covariates -------------------------------------
+  # $summary_prediction is NULL when the density model has no covariates (and no
+  # newdata_density was given); predict(x) is then the way to obtain the density
+  # of a typical camera and the average density.
+
+  sp_pred <- x$summary_prediction
+  if (!is.null(sp_pred) && nrow(sp_pred) > 0) {
+    .section("Density predicted from covariates")
+    if (inherits(sp_pred, "tbl")) {
+      # a tibble: the first max_rows rows, the number of remaining rows and
+      # (class "ctrest_prediction") the note explaining the column Type
+      print(sp_pred, n = max_rows)
+    } else {
+      print(utils::head(sp_pred, max_rows), row.names = FALSE)
+      if (nrow(sp_pred) > max_rows) {
+        cat(sprintf("  ... [%d more row(s)].\n", nrow(sp_pred) - max_rows))
+      }
+    }
+    if (nrow(sp_pred) > max_rows) {
+      cat("  Full table: '$summary_prediction'. Other covariate values: predict(x, newdata).\n")
+    }
+  }
+
   # --- Notes -----------------------------------------------------------------
 
   cat("\nNote: Full MCMC samples : $samples\n")
@@ -88,6 +120,11 @@ print.ResultDensity <- function(x, ...) {
   }
   if (!is.null(x$summary_transect)) {
     cat("      Transect densities : $summary_transect\n")
+  }
+  if (!is.null(x$summary_prediction)) {
+    cat("      Predicted density  : $summary_prediction, predict(x, newdata)\n")
+  } else if (!is.null(x$density_model)) {
+    cat("      Predicted density  : predict(x)  [typical and average density]\n")
   }
   cat("      Trace plots        : MCMCvis::MCMCtrace(x$samples)\n")
   cat("\n")

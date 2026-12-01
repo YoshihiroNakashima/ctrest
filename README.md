@@ -452,9 +452,10 @@ ggplot(result_mix$activity_curve, aes(x = x)) +
 When covariates are included in `formula_density` (or `formula_stay`),
 one row per station is returned in `$summary_result`, showing
 station-specific estimates. The density predicted from the covariates is
-returned in `$summary_prediction` (see the next section).
-`random_effect_density = "Transect"` adds a transect-level random
-intercept (a camera-level random intercept is always included):
+returned in `$summary_prediction`, whose first rows are also shown by
+`print()` (see the next section). `random_effect_density = "Transect"`
+adds a transect-level random intercept (a camera-level random intercept
+is always included):
 
 ``` r
 result_cov <- bayes_rest(
@@ -762,7 +763,7 @@ printResultActivity(act_result, plot = FALSE, bw_adj = 1.0)
 #> # A tibble: 1 × 9
 #>   Variable             mean     sd lower median upper  Rhat n.eff     cv
 #>   <chr>               <dbl>  <dbl> <dbl>  <dbl> <dbl> <dbl> <dbl>  <dbl>
-#> 1 activity_proportion 0.388 0.0173 0.357  0.388 0.425     1  3584 0.0445
+#> 1 activity_proportion 0.394 0.0181 0.360  0.393 0.431  1.04  2559 0.0459
 #> 
 #> --- Convergence ---
 #>   All 1 monitored parameter(s): Rhat <= 1.1.
@@ -788,7 +789,7 @@ printResultActivity(act_result, plot = TRUE, bw_adj = 1.0)
 #> # A tibble: 1 × 9
 #>   Variable             mean     sd lower median upper  Rhat n.eff     cv
 #>   <chr>               <dbl>  <dbl> <dbl>  <dbl> <dbl> <dbl> <dbl>  <dbl>
-#> 1 activity_proportion 0.388 0.0173 0.357  0.388 0.425     1  3584 0.0445
+#> 1 activity_proportion 0.394 0.0181 0.360  0.393 0.431  1.04  2559 0.0459
 #> 
 #> --- Convergence ---
 #>   All 1 monitored parameter(s): Rhat <= 1.1.
@@ -842,6 +843,7 @@ result_multi <- bayes_rest_multi(
 #> Compiling the model. This may take a moment...
 #> Running MCMC sampling. Please wait...
 #> Estimation is finished!
+#> Species-wise block samplers (RW_block) used: 3 per chain.
 print(result_multi)
 #> 
 #> === ctrest: Density estimation ===
@@ -850,48 +852,48 @@ print(result_multi)
 #> Stay family: lognormal
 #> 
 #> --- Model comparison (WAIC) ---
-#>   WAIC: 11921.75
+#>   WAIC: 11922.01
 #> 
 #> --- Posterior estimates ---
 #> # A tibble: 9 × 11
 #>   Species Station Variable     mean     sd lower median upper  Rhat n.eff     cv
 #>   <chr>   <chr>   <chr>       <dbl>  <dbl> <dbl>  <dbl> <dbl> <dbl> <dbl>  <dbl>
-#> 1 SP01    All     density[1]  6.02  0.729  4.73   5.97  7.61   1.04   159 0.121 
-#> 2 SP02    All     density[2]  5.58  0.663  4.30   5.56  6.90   1.03   179 0.119 
-#> 3 SP03    All     density[3]  1.72  0.274  1.22   1.71  2.29   1.03   375 0.159 
-#> 4 SP01    All     mean_stay[… 3.91  0.093  3.73   3.91  4.09   1.02  1347 0.0238
-#> 5 SP02    All     mean_stay[… 4.03  0.0935 3.85   4.02  4.23   1.02  1280 0.0232
-#> 6 SP03    All     mean_stay[… 4.03  0.178  3.69   4.02  4.39   1.04  1451 0.0442
-#> 7 SP01    All     mean_pass[… 0.949 0.044  0.868  0.946 1.04   1      630 0.0464
-#> 8 SP02    All     mean_pass[… 0.876 0.0457 0.785  0.878 0.960  1.01   566 0.0522
-#> 9 SP03    All     mean_pass[… 0.945 0.0648 0.826  0.940 1.08   1.02   755 0.0686
+#> 1 SP01    All     density[1]  6.04  0.723  4.77   5.99  7.59   1.04   178 0.120 
+#> 2 SP02    All     density[2]  5.71  0.720  4.38   5.66  7.29   1.02   186 0.126 
+#> 3 SP03    All     density[3]  1.69  0.256  1.22   1.67  2.24   1      486 0.151 
+#> 4 SP01    All     mean_stay[… 3.90  0.0944 3.72   3.91  4.09   1.01  1684 0.0242
+#> 5 SP02    All     mean_stay[… 4.04  0.0944 3.86   4.04  4.24   1     1738 0.0234
+#> 6 SP03    All     mean_stay[… 4.02  0.194  3.65   4.01  4.43   1.01  1470 0.0483
+#> 7 SP01    All     mean_pass[… 0.944 0.0417 0.867  0.943 1.03   1      889 0.0442
+#> 8 SP02    All     mean_pass[… 0.882 0.044  0.795  0.883 0.966  1.01   730 0.0499
+#> 9 SP03    All     mean_pass[… 0.943 0.0587 0.835  0.939 1.07   1      920 0.0623
 #> 
 #> --- Convergence ---
 #>   All 9 monitored parameter(s): Rhat <= 1.1.
 #> 
 #> --- Station-level density  [density * exp(camera RE)] ---
 #>  Species Station Variable      mean       sd      lower    median     upper
-#>     SP01   ST001  density  3.506938 1.619138  1.0756084  3.229146  7.306184
-#>     SP01   ST002  density 10.224564 3.076826  5.0871041  9.819402 17.143242
-#>     SP01   ST003  density 10.174641 2.990429  5.1740227  9.860322 17.099234
-#>     SP01   ST004  density  5.862032 2.226324  2.4318473  5.578505 11.070668
-#>     SP01   ST005  density  6.720908 2.392549  2.9929132  6.377497 12.216654
-#>     SP01   ST006  density 10.074447 2.985997  5.1898005  9.775236 17.014485
-#>     SP01   ST007  density 16.444036 3.901806  9.7384737 16.136987 24.812774
-#>     SP01   ST008  density  3.548414 1.875357  0.9830038  3.199008  7.961629
-#>     SP01   ST009  density  2.438281 1.387170  0.6067919  2.132256  5.906776
-#>     SP01   ST010  density  6.694324 2.368704  2.9731533  6.437627 12.110414
-#>     SP01   ST011  density  5.310159 2.350816  1.8115814  4.902760 10.750085
-#>     SP01   ST012  density  2.162212 1.239288  0.5426069  1.909555  5.268880
-#>     SP01   ST013  density 18.325475 4.740204 10.1260545 17.846748 28.730813
-#>     SP01   ST014  density  2.723719 1.594327  0.6734615  2.359394  6.763748
-#>     SP01   ST015  density 13.055983 3.561203  7.3420214 12.702579 21.248873
+#>     SP01   ST001  density  3.523445 1.662763  1.0931826  3.228458  7.495299
+#>     SP01   ST002  density 10.125245 3.068650  4.9901012  9.803583 16.949397
+#>     SP01   ST003  density 10.158001 3.031031  5.1270942  9.841492 17.091866
+#>     SP01   ST004  density  5.917917 2.301198  2.5444155  5.527992 11.226137
+#>     SP01   ST005  density  6.753539 2.413780  2.9211684  6.507684 12.149032
+#>     SP01   ST006  density 10.076598 2.979594  5.0824400  9.822100 16.708939
+#>     SP01   ST007  density 16.285720 3.900811  9.6010814 15.992821 24.775540
+#>     SP01   ST008  density  3.516221 1.799211  0.9250312  3.204320  7.794388
+#>     SP01   ST009  density  2.438933 1.411156  0.6084958  2.137169  5.772952
+#>     SP01   ST010  density  6.588961 2.319007  2.8828651  6.268790 12.124026
+#>     SP01   ST011  density  5.195762 2.312476  1.7547918  4.832136 10.597864
+#>     SP01   ST012  density  2.160971 1.207978  0.5492369  1.919101  5.228108
+#>     SP01   ST013  density 18.241118 4.539798 10.8370089 17.838261 28.375148
+#>     SP01   ST014  density  2.663706 1.615185  0.6009445  2.284667  6.665139
+#>     SP01   ST015  density 13.042742 3.651485  6.9423887 12.658816 20.985867
 #>   ... [285 more row(s)]. Full table: '$summary_station'.
 #> 
 #> Note: Full MCMC samples : $samples
 #>       Long-format samples: $tidy_samples
 #>       Station densities  : $summary_station
-#>       Predicted density  : $summary_prediction, predict(x, newdata)
+#>       Predicted density  : predict(x)  [typical and average density]
 #>       Trace plots        : MCMCvis::MCMCtrace(x$samples)
 ```
 
@@ -1133,5 +1135,5 @@ Ecology and Evolution*, 17(3), 850-862.
 Rowcliffe, J. M., Kays, R., Kranstauber, B., Carbone, C., & Jansen, P.
 A. (2014). Quantifying levels of animal activity using camera trap data.
 *Methods in Ecology and Evolution*, 5(11), 1170-1179.
-<https://doi.org/10.1111/2041-210X.12278>  
-  
+<https://doi.org/10.1111/2041-210X.12278>\
+\
