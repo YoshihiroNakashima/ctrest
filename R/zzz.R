@@ -15,11 +15,17 @@ utils::globalVariables(c(
   "theta_stay", "y_rep",
   "log_scale_station", "re_stay_station", "stay_by_station", "group_stay_station", "X_stay_station",
   # bayes_rest_ssm node names
-  "log_rho", "rho", "rw_mean",
-  "mu_stay", "sigma_stay", "log_mean_stay", "mean_stay",
-  "sigma_proc", "sigma_space",
-  "log_lambda", "loglike", "loglike_stay",
-  "c_time_stay", "censored_stay", "step_rw", "log_p_actv",
+  "log_D", "D", "kappa", "z_proc", "z_season", "z_stay", "z_enter",
+  "sigma_proc", "rho", "rho_raw", "sigma_season", "sigma_station", "u_raw", "u_bar", "Gmean", "station_group",
+  "theta_obs", "mu", "log_mu", "log_offset", "count",
+  "stay_grp", "stay_grp_stay", "act_grp", "enter_grp", "enter_grp_unit",
+  "group_id", "period_id", "season_id", "station_id",
+  "log_scale_stay", "scale_stay", "re_stay", "sigma_stay_group", "mean_stay", "has_shape",
+  "eta_enter", "sigma_enter", "cum_p", "p_expected", "mean_pass_raw", "mean_pass",
+  "cutpoint", "delta", "theta_enter", "N_judge", "model_rad", "negbin", "seasonal", "station_effect",
+  "loglike_obs", "loglike_stay", "loglike_y", "c_time",
+  "N_stay", "N_obs", "N_station", "N_period", "N_group", "N_season", "N_stay_group",
+  "N_enter_group", "N_enter", "G", "rw_order", "stay_family",
   # dplyr / rlang pronouns used inside mutate/filter
   ".parsed_dt", ".diff_min", ".indep", ".pick_order"
 ))

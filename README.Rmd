@@ -105,6 +105,12 @@ The analysis has five stages:
     (`bayes_stay_selection`)
 5.  **Estimate density** (`bayes_rest` or `bayes_rest_multi`)
 
+For surveys that run over many months or years, the **state-space
+model** (`format_ssm_data()` + `bayes_rest_ssm()`) replaces these
+stages and estimates the density in every period (for example every
+month) instead of a single value; see "State-space model: density
+trends in multi-year surveys" below.
+
 ------------------------------------------------------------------------
 
 ## Example datasets
@@ -149,6 +155,10 @@ transect effect on the log scale: 0.3). The other species have similar
 effects, which makes the data suitable for the hierarchical model of
 `bayes_rest_multi()`. See `?detection_data` for details, and
 `data-raw/DATASET.R` for the code that generated the data.
+
+Two further datasets, `ssm_detection_data` and `ssm_station_data` (a
+simulated three-year survey of 20 cameras in two cities), are used in
+the state-space model section below.
 
 ------------------------------------------------------------------------
 
@@ -938,6 +948,243 @@ Notes:
 
 ------------------------------------------------------------------------
 
+## State-space model: density trends in multi-year surveys
+
+When cameras run for many months or years, a single density for the
+whole survey is rarely what you want. `format_ssm_data()` and
+`bayes_rest_ssm()` fit a **state-space** version of the REST or RAD-REST
+model that estimates the density in every period (monthly by default),
+the growth rate between periods and, for surveys that cover more than
+one year, the seasonal variation in the detection rate.
+
+```         
+detection_data ──┬── format_ssm_data() ──▶ bayes_rest_ssm() ──▶ print() / plot()
+station_data   ──┘
+```
+
+The model has two parts:
+
+-   **State process.** The log density of each group of stations (for
+    example each municipality; a single group if none is given) follows
+    a random walk over the periods (`rw_order = 1`) or a random walk on
+    the growth rate, which gives a smoother, locally linear trend
+    (`rw_order = 2`).
+-   **Observation process.** The number of detections of a station in a
+    period follows the REST (or RAD-REST) equation — density × focal
+    area × effort × activity level / mean staying time (/ mean number of
+    passes per video) — multiplied by a **seasonal effect** of the
+    calendar month (or season) and a station random effect (centred
+    within each group, so that the trend is the density of a typical
+    station of the group). The seasonal effects sum to zero over the
+    year and are shared across years, so they absorb the periodic
+    variation in detectability (movement, range use, behaviour) and the
+    density trend is free of seasonality. Counts are negative binomial
+    by default.
+
+The mean staying time, the activity level and (RAD-REST) the mean
+number of passes per video can be estimated once for the whole survey
+or separately by season, month, year, period or group (see "Choosing
+the unit of the auxiliary parameters" below).
+
+### Example data
+
+`ssm_detection_data` and `ssm_station_data` are a simulated three-year
+survey (April 2022 to March 2025) of 20 cameras in two cities, in the
+same format as `detection_data` and `station_data`:
+
+```{r load-ssm-data, eval = TRUE}
+head(ssm_detection_data)
+head(ssm_station_data)
+```
+
+The cameras were visited every two months (`Term`), and the rows with
+`Species == "Surveyor"` mark the start and the end of every operation
+session. For `SP01`, the species of the example, the true density
+declines in CityA from 15 to about 9 individuals / km² and increases in
+CityB from 8 to about 12.5; the detection rate peaks in October
+(seasonal effect +0.35 on the log scale) and is lowest in April (−0.35);
+the mean staying time is 6 s; and from April 2023 on the passes were
+judged for only half of the videos (`y = NA` for the others), as in a
+RAD-REST survey. See `?ssm_detection_data` for all values and
+`data-raw/DATASET_SSM.R` for the code that generated the data.
+
+### Stage 1: Format the data
+
+`format_ssm_data()` turns the tidy detection records into the
+period-by-station table used by the model:
+
+```{r format-ssm, eval = TRUE}
+ssm_data <- format_ssm_data(
+  detection_data = ssm_detection_data,
+  station_data   = ssm_station_data,
+  target_species = "SP01",
+  model          = "RAD-REST",   # or "REST"
+  col_name_term  = "Term",       # sessions: first to last record within each term
+  group          = "City",       # separate density trend for each city
+  period_months  = 1             # monthly periods
+)
+print(ssm_data)
+```
+
+| Argument | Role |
+|------------------------------------|------------------------------------|
+| `model` | `"REST"` (total number of passes per period) or `"RAD-REST"` (number of videos and the distribution of the passes per video; `y = NA` allowed) |
+| `period_months` | Length of a period in months: 1, 2, 3, 4, 6 or 12. Periods are aligned with the calendar year (quarters start in January, April, July and October) |
+| `group` | Column of `station_data` that assigns the stations to groups with their own density trend (optional) |
+| `effort_data` | Table of the camera operation sessions (`Station`, `Start`, `End`; one row per session). Without it, each session runs from the first to the last record of the station within each `col_name_term` |
+| `indep_time` | Independence interval (minutes) used for the activity data (default 30) |
+
+The effort of a station in a period is the overlap (in days) between
+the period and the operation sessions of the camera, so a camera that
+failed in the middle of a month contributes only the days it actually
+worked. Station-periods without effort are dropped. If you keep a table
+of the deployment and collection dates of your cameras, pass it as
+`effort_data` instead of relying on the detection records:
+
+```{r format-ssm-effort}
+sessions <- data.frame(
+  Station = c("ST01", "ST01", "ST02"),
+  Start   = c("2022-04-01 12:00:00", "2022-06-02 10:30:00", "2022-04-01 15:00:00"),
+  End     = c("2022-06-02 10:00:00", "2022-08-01 11:00:00", "2022-07-20 09:00:00")
+)
+ssm_data2 <- format_ssm_data(
+  detection_data = ssm_detection_data,
+  station_data   = ssm_station_data,
+  target_species = "SP01",
+  model          = "RAD-REST",
+  effort_data    = sessions,
+  group          = "City"
+)
+```
+
+### Stage 2: Fit the model
+
+```{r bayes-rest-ssm, eval = TRUE}
+result_ssm <- bayes_rest_ssm(
+  ssm_data,
+  focal_area     = 2.5,          # focal area in m²
+  stay_family    = "lognormal",  # "lognormal", "gamma", "weibull" or "exponential"
+  stay_group     = "Season",     # mean staying time by calendar month
+  activity_group = "Season",     # activity level by calendar month
+  enter_group    = NULL,         # one pass distribution for the whole survey (RAD-REST only)
+  seasonal       = NULL,         # NULL: seasonal effects when the survey covers > 1 year
+  rw_order       = 1,            # 1: random walk on log density; 2: on the growth rate
+  station_effect = TRUE,         # station-level random effects
+  obs_family     = "negbin",     # or "poisson"
+  iter           = 5000,
+  warmup         = 1000,
+  chains         = 3,
+  thin           = 2
+)
+```
+
+### Interpreting the output
+
+```{r print-ssm, eval = TRUE}
+print(result_ssm)
+```
+
+-   **Density by period** — posterior mean, sd and 95 % credible
+    interval of the density (individuals / km²) of each group in each
+    period, free of the seasonal variation in detectability. The full
+    table is `$summary_density`; the growth rates (change in log
+    density from the previous period) are in `$summary_growth`.
+-   **Seasonal effects** — the effect of each calendar month (or season)
+    on the detection rate, on the log scale: a value of 0.3 means
+    exp(0.3) ≈ 1.35 times more detections than the yearly average at
+    the same density. They sum to zero (`$summary_seasonal`).
+-   **Mean staying time / mean passes** — one value per level of
+    `stay_group` and `enter_group` (`$summary_params`).
+-   **Activity level** — the kernel estimate for each level of
+    `activity_group`, with the number of detections it is based on
+    (`$summary_activity`). Levels with fewer than 20 detections use the
+    pooled estimate.
+-   **Other parameters** — `sigma_proc`, the standard deviation of the
+    random-walk increments (how fast the density can change between
+    periods); `sigma_season` and `sigma_station`, the spread of the
+    seasonal and station effects; `theta_obs`, the dispersion of the
+    negative binomial (small values = much extra variation between
+    station-periods); `sigma_stay_group` and `sigma_enter`, the spread
+    of the group-specific staying time and pass parameters.
+-   **Convergence** — Rhat of all monitored parameters. The density
+    states of a long series mix more slowly than the other parameters;
+    increase `iter` if some Rhat are above 1.1.
+
+### Plotting the results
+
+```{r plot-ssm-density, eval = TRUE, fig.width = 8, fig.height = 4}
+plot(result_ssm)                      # density trend (median and 95% CI) by group
+```
+
+```{r plot-ssm-seasonal, eval = TRUE, fig.width = 7, fig.height = 4}
+plot(result_ssm, what = "seasonal")   # seasonal effects on the detection rate
+```
+
+```{r plot-ssm-growth}
+plot(result_ssm, what = "growth")     # growth rate between periods
+```
+
+In this simulated example the true density declines from 15 to about
+9 individuals / km² in CityA and increases from 8 to about 12.5 in
+CityB, and the true seasonal effect is 0.35 × cos(2π (month − 10) / 12),
+i.e. +0.35 in October and −0.35 in April. `plot()` returns a `ggplot`
+object, so the figure can be modified in the usual way, e.g.
+`plot(result_ssm) + ggplot2::scale_y_log10()`.
+
+### Choosing the unit of the auxiliary parameters
+
+`stay_group`, `activity_group` and `enter_group` decide in which unit
+the mean staying time, the activity level and the mean number of passes
+per video are estimated:
+
+| Value | Meaning | Typical use |
+|------------------------|------------------------|------------------------|
+| `NULL` | One value for the whole survey | Default; the quantity is not expected to change |
+| `"Season"` | One value per position in the year (calendar month with monthly periods, quarter with quarterly periods), shared across years | Seasonal changes that repeat every year (e.g., activity pattern, staying time) |
+| `"Month"` | One value per calendar month in which the period starts (identical to `"Season"` for monthly periods) | — |
+| `"Year"` | One value per calendar year | Gradual changes over the years |
+| `"Period"` | One value per period | Only with many records in every period |
+| group column (e.g. `"City"`) | One value per group of stations | Differences between study areas |
+
+The group-specific staying time scales and pass parameters have
+hierarchical priors (random effects around a common value), so levels
+with few records are pulled towards the overall estimate. The activity
+level is a fixed kernel estimate (as with `activity_estimation =
+"kernel"` in `bayes_rest()`) computed for each level separately.
+
+### REST or RAD-REST in the state-space model
+
+The same rule as for a single survey applies: use `model = "RAD-REST"`
+when the passes were judged for a subsample of the videos only. With
+`model = "REST"`, videos whose number of passes is `NA` are dropped with
+a warning, which biases the density downwards when they are frequent
+(as for `SP01` in the example data from April 2023 on). `SP02` of the
+example data has the passes of every video, so it can be analysed with
+REST, here in quarterly periods with a smooth trend:
+
+```{r ssm-rest}
+ssm_rest <- format_ssm_data(
+  detection_data = ssm_detection_data,
+  station_data   = ssm_station_data,
+  target_species = "SP02",
+  model          = "REST",
+  col_name_term  = "Term",
+  period_months  = 3             # quarterly periods (4 seasons per year)
+)
+result_rest_ssm <- bayes_rest_ssm(
+  ssm_rest,
+  focal_area = 2.5,
+  rw_order   = 2,                # random walk on the growth rate
+  iter       = 5000,
+  warmup     = 1000,
+  chains     = 3,
+  thin       = 2
+)
+plot(result_rest_ssm)
+```
+
+------------------------------------------------------------------------
+
 ## Video subsampling for RAD-REST
 
 If you collected REST-format data (passes counted for all videos) but
@@ -980,6 +1227,10 @@ over-representing highly active locations.
 | `print.ResultDensity()` | Print density estimation summary; called via `print()` |
 | `print.ResultActivity()` | Print activity estimation summary without plot; called via `print()` |
 | `printResultActivity()` | Print activity summary and optionally plot the activity curve (`plot = TRUE/FALSE`) |
+| `format_ssm_data()` | Period-by-station counts, effort, staying times and activity data for the state-space model |
+| `bayes_rest_ssm()` | State-space REST / RAD-REST model: density in every period, growth rates and seasonal effects |
+| `print.ResultSSM()` | Print the state-space model summary; called via `print()` |
+| `plot.ResultSSM()` | Plot the density trend, the growth rates or the seasonal effects of a state-space model; called via `plot()` |
 
 ------------------------------------------------------------------------
 
@@ -1014,6 +1265,18 @@ differ much.
 density of a typical camera (camera-level random effect = 0), which is
 lower than the mean density over cameras by exp(σ²/2), where σ is
 `sigma_camera_density`. Compare `"average"` with your expectation.
+
+**My cameras ran for many months or years and I want a trend, not a
+single density.** Use the state-space model: `format_ssm_data()`
+followed by `bayes_rest_ssm()` (see "State-space model: density trends
+in multi-year surveys"). It estimates the density of every period and
+separates the seasonal variation in detectability from the trend.
+
+**Rhat of the density states in `bayes_rest_ssm()` is \> 1.1.** The
+states of a long series mix more slowly than the other parameters.
+Increase `iter` (e.g., to 10 000–20 000) and `warmup`. When the monthly
+counts are sparse, longer periods (`period_months = 2` or `3`) or the
+smoother trend of `rw_order = 2` also help.
 
 ------------------------------------------------------------------------
 
