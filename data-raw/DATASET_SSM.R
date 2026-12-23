@@ -112,12 +112,17 @@ simulate_species <- function(species, log_D_city, u, rho, with_passes = TRUE) {
       stay[stay <= 0] <- 0.1
       cens <- as.numeric(stay > cens_time)
       stay[cens == 1] <- cens_time
+      y <- if (with_passes) sample(0:3, n, replace = TRUE, prob = p_station[i, ]) else rep(1L, n)
+      # A video with y = 0 is one in which the animal never entered the focal area:
+      # there is no staying time to measure, so Stay and Cens are NA.
+      stay[y == 0] <- NA
+      cens[y == 0] <- NA
       out[[length(out) + 1]] <- data.frame(
         Station  = stations[i],
         DateTime = dt,
         Term     = sessions$Term[k],
         Species  = species,
-        y        = if (with_passes) sample(0:3, n, replace = TRUE, prob = p_station[i, ]) else rep(1L, n),
+        y        = y,
         Stay     = stay,
         Cens     = cens,
         stringsAsFactors = FALSE
@@ -131,9 +136,13 @@ sp01 <- simulate_species("SP01", log_D_true, u_sp01, rho_true)
 # A second species with a constant density of 3 individuals / km2 and no seasonality
 sp02 <- simulate_species("SP02", matrix(log(3), nrow = 2, ncol = n_month), u_sp02, rep(0, 12))
 
-# The passes were judged for all videos of the first year and for a random half afterwards (RAD-REST)
-sub_idx <- which(sp01$DateTime >= ymd("2023-04-01", tz = "UTC"))
-sp01$y[sample(sub_idx, round(length(sub_idx) / 2))] <- NA
+# The passes were judged for all videos of the first year and for a random half afterwards (RAD-REST).
+# A video that was not judged has neither a pass count nor a staying time.
+sub_idx    <- which(sp01$DateTime >= ymd("2023-04-01", tz = "UTC"))
+not_judged <- sample(sub_idx, round(length(sub_idx) / 2))
+sp01$y[not_judged]    <- NA
+sp01$Stay[not_judged] <- NA
+sp01$Cens[not_judged] <- NA
 
 # Rows marking the set-up and the collection of the cameras (start and end of every session)
 surveyor <- data.frame(

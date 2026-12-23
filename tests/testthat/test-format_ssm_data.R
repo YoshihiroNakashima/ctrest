@@ -69,6 +69,22 @@ test_that("RAD-REST counts N and the pass classes y_0, y_1, ...", {
   expect_false("City" %in% names(cnt))
 })
 
+test_that("RAD-REST warns when the videos without a pass seem to be recorded as NA", {
+  # det_small has a judged video with 0 passes: no warning
+  expect_no_warning(suppressMessages(format_ssm_data(det_small, st_small, target_species = "SP",
+                                                     model = "RAD-REST", effort_data = eff_small)))
+  det_na <- det_small
+  det_na$y[!is.na(det_na$y) & det_na$y == 0] <- NA   # the video without a pass recorded as NA
+  expect_warning(
+    d <- suppressMessages(format_ssm_data(det_na, st_small, target_species = "SP", model = "RAD-REST",
+                                          effort_data = eff_small)),
+    "must be recorded as 0, not NA"
+  )
+  cnt <- as.data.frame(d$count)
+  expect_equal(cnt$N, c(2L, 1L, 1L, 2L))               # still counted in N ...
+  expect_equal(cnt$y_0, c(0L, 0L, 0L, 0L))             # ... but missing from y_0
+})
+
 test_that("detections outside the sessions are excluded with a warning", {
   det2 <- rbind(det_small, data.frame(Station = "A", DateTime = as.POSIXct("2024-01-30 08:00:00", tz = "UTC"),
                                       Species = "SP", y = 1, Stay = 4, Cens = 0))

@@ -78,6 +78,38 @@
   X
 }
 
+# Warning for RAD-REST data in which the videos without a pass may have been recorded as NA
+#
+# For RAD-REST, a pass count of NA means "not judged" (the video is counted in N only) and 0 means
+# "judged: the animal did not enter the focal area" (counted in y_0). The density is proportional
+# to N x (mean number of passes per video), and this mean is estimated from the judged videos. A
+# species with NA pass counts but no judged video with 0 passes suggests that the videos without
+# a pass were recorded as NA; the mean number of passes per video, and hence the density, would
+# then be overestimated. `species`: the species concerned (no warning when empty).
+#' @noRd
+.warn_no_zero_pass <- function(species, col_name_y) {
+  if (length(species) == 0) return(invisible(NULL))
+  shown <- utils::head(species, 10)
+  more  <- length(species) - length(shown)
+  warning(
+    sprintf(
+      paste0(
+        "No judged video has 0 passes for %s%s, although some of their videos have NA in '%s'. ",
+        "For RAD-REST, NA means that the passes were not judged (the video is counted in N only). ",
+        "A video in which the animal did not enter the focal area must be recorded as 0, not NA; ",
+        "otherwise the mean number of passes per video, and hence the density, is overestimated. ",
+        "If such videos were recorded as NA, recode them as 0. ",
+        "If the animal entered the focal area in every judged video, ignore this warning."
+      ),
+      paste(shown, collapse = ", "),
+      if (more > 0) sprintf(" and %d other species", more) else "",
+      col_name_y
+    ),
+    call. = FALSE
+  )
+  invisible(NULL)
+}
+
 # Interpret a Bayesian p-value as a short string
 #' @noRd
 .p_value_note <- function(p) {

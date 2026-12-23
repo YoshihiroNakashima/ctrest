@@ -55,6 +55,8 @@ detection_data # Detection data
 
 The data includes StationID (station ID), DateTime ( date and time of detection), Term (survey round), Species (recorded animal species), y (number of times entering the effective area), Stay (staying time within the effective area), and Cens (staying time censoring: 1 = yes, 0 = no).
 
+**Be careful with 0 and NA in the number of passes (y).** Enter 0 when the animal was detected in the video but did not enter the effective detection area. Enter NA only when the number of passes was not determined for that video (for example, the videos outside the subset examined for the RAD-REST model). The two are treated differently: in the RAD-REST model, a video with NA is counted in the number of videos but not in the distribution of the number of passes per video. If the videos without a pass are entered as NA instead of 0, the mean number of passes per video, and therefore the density, is overestimated. A video with y = 0 has no staying time, so enter NA (not 0) in Stay and Cens for such a video, as in the example data.
+
 ```{r}
 station_data # Camera station data
 ```
@@ -149,7 +151,7 @@ The newly created Effort column shows the camera operation time (in days). **If 
 
 ### Obtaining Staying Time Data
 
-Staying time is recorded in the detection data (detection_data). For both REST and RAD-REST, it's not necessary to measure staying time for all videos. As mentioned above, for videos where measurements weren't taken, be sure to enter NA in the corresponding fields of detection_data. The format_stay function will exclude NA data. It also checks whether any staying times are entered as 0 (most time distributions only accept positive integers as probability variables).
+Staying time is recorded in the detection data (detection_data). For both REST and RAD-REST, it's not necessary to measure staying time for all videos. As mentioned above, for videos where measurements weren't taken, be sure to enter NA in the corresponding fields of detection_data. This includes the videos in which the animal did not enter the effective detection area (y = 0), because they have no staying time. The format_stay function will exclude NA data. It also checks whether any staying times are entered as 0 (most time distributions only accept positive integers as probability variables).
 
 ```{r}
 stay_data <- format_stay(

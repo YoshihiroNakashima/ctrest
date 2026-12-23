@@ -150,6 +150,13 @@ for(k in 1:N_species) {
   cens[stay > 20] <- 1
   stay[stay > 20] <- 20
 
+  # A video with y = 0 is one in which the animal was detected but never entered
+  # the focal area: there is no staying time to measure, so Stay and Cens are NA.
+  # (Staying times are drawn for every video above and removed here, so that the
+  # other columns are the same as in the earlier version of the data.)
+  stay[y == 0] <- NA
+  cens[y == 0] <- NA
+
   # Animal observation data
   temp1 <- tibble(
     Station = rep(effort$Station, N_detection),

@@ -13,9 +13,11 @@ A data frame with 7 columns:
 \item{DateTime}{datatime infomation of detections}
 \item{Term}{survey terms}
 \item{Species}{species name detected}
-\item{y}{the number of times an animal passed through the focal area in a single video}
-\item{Stay}{staying time of animals within a focal area}
-\item{Cens}{censored timing for staying time}
+\item{y}{the number of times an animal passed through the focal area in a single video
+(\code{0} if the animal was detected but did not enter the focal area; \code{NA} if not judged)}
+\item{Stay}{staying time (seconds) of animals within a focal area (\code{NA} when \code{y = 0})}
+\item{Cens}{censoring of the staying time: 1 = right-censored, 0 = observed
+(\code{NA} when \code{Stay} is \code{NA})}
 }
 }
 }
@@ -45,9 +47,31 @@ and a typical transect), \eqn{b1 = 0.5}, and \eqn{b2 = (0, 0.3, -0.3)} for
 around 0.3), so that a hierarchical model over species
 (\code{\link{bayes_rest_multi}}) is appropriate. Staying times follow a
 log-normal distribution (mean 4 s, SD 3 s) right-censored at 20 s, the focal
-area is 1.96 m^2, and counts of videos per camera are over-dispersed.
+area is 1.96 m^2, and counts of videos per camera are over-dispersed. The
+number of passes per video is 0, 1, 2 or 3 (probabilities 0.4, 0.4, 0.1 and
+0.1 on average, i.e. 0.9 passes per video, varying among stations).
 Rows with \code{Species = "Surveyor"} record the start and the end of each
 survey term at each station (used to compute the camera trapping effort).
 The script that generated the data is \code{data-raw/DATASET.R}.
 }
+\section{How the number of passes and the staying time are recorded}{
+
+Each row is one video. The two codes \code{y = 0} and \code{y = NA} have
+different meanings and must not be mixed up:
+\itemize{
+\item \code{y = 0}: the video was judged and the animal was detected but
+did not enter the focal area. Such a video has no staying time, so
+\code{Stay} and \code{Cens} are \code{NA} (not 0).
+\item \code{y = NA}: the number of passes was not judged. In this data set
+only the \code{"Surveyor"} rows have \code{y = NA}, because the passes of
+every video were judged; in a RAD-REST survey the videos outside the
+judged subsample have \code{y = NA} (see \code{\link{ssm_detection_data}}).
+}
+For RAD-REST, a video with \code{y = NA} is counted in the number of
+detections but not in the distribution of the number of passes per video
+(see \code{\link{format_station_data}}). Recording the videos without a pass
+as \code{NA} instead of \code{0} therefore overestimates the mean number of
+passes per video and the density.
+}
+
 \keyword{datasets}
