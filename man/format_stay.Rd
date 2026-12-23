@@ -28,10 +28,13 @@ both \code{detection_data} and \code{station_data}). Default is \code{"Station"}
 \code{detection_data}. Default is \code{"Species"}.}
 
 \item{col_name_stay}{String. Column name for staying time (numeric, must be > 0).
-Default is \code{"Stay"}.}
+Use \code{NA} for the videos without a staying time: the videos in which the
+animal did not enter the focal area (0 passes) and the videos whose staying
+time was not measured. Do not enter 0 for these videos. Default is \code{"Stay"}.}
 
 \item{col_name_cens}{String. Column name for the censoring indicator (0 = observed,
-1 = right-censored). Default is \code{"Cens"}.}
+1 = right-censored; \code{NA} when the staying time is \code{NA}). Default is
+\code{"Cens"}.}
 }
 \value{
 A joined data frame (tibble) with standardised column names
@@ -41,4 +44,11 @@ columns from \code{station_data}, sorted by \code{Species} and \code{Station}.
 \description{
 Joins detection records with station metadata and validates staying time data
 for use with \code{bayes_rest} and \code{bayes_stay_selection}.
+}
+\details{
+The staying time is the time an animal spent inside the focal area during a
+pass, so only the videos with at least one pass have one. Rows with \code{NA}
+in the staying time or the censoring column are excluded (with a message
+reporting how many), and rows with a staying time of 0 or less are excluded
+with a warning.
 }

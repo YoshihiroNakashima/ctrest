@@ -16,8 +16,10 @@ example), \code{"SP02"} (1150) or \code{"Surveyor"} (720).}
 (0-3). For SP01, \code{NA} for a random half of the videos from April
 2023 on (passes judged for a subsample of the videos, as in RAD-REST).}
 \item{Stay}{Numeric. Staying time in the focal area (seconds),
-right-censored at 20 s.}
-\item{Cens}{Numeric. 1 if the staying time is censored, 0 otherwise.}
+right-censored at 20 s. \code{NA} for the videos without a pass
+(\code{y = 0}) and for the videos that were not judged (\code{y = NA}).}
+\item{Cens}{Numeric. 1 if the staying time is censored, 0 otherwise
+(\code{NA} when \code{Stay} is \code{NA}).}
 }
 }
 \source{

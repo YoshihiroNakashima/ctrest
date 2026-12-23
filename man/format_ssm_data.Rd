@@ -127,6 +127,13 @@ warning, because REST needs the passes of every video. For
 \code{y_1}, ... the numbers of judged videos with 0, 1, ... passes; videos
 whose pass count is \code{NA} are counted in \code{N} only, so the passes
 may be judged for a subsample of the videos (see \code{\link{select_videos}}).
+A video in which the animal did not enter the focal area must be recorded
+as \code{0}, not as \code{NA}: otherwise it is missing from \code{y_0} and
+the density is overestimated (see the Details of
+\code{\link{format_station_data}}). A warning is given when the target
+species has \code{NA} pass counts but no judged video with \code{0} passes.
+A video with \code{0} passes has no staying time (\code{NA} in the staying
+time and censoring columns).
 }
 \examples{
 ssm_data <- format_ssm_data(

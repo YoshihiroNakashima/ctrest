@@ -38,6 +38,13 @@
 #' \code{y_1}, ... the numbers of judged videos with 0, 1, ... passes; videos
 #' whose pass count is \code{NA} are counted in \code{N} only, so the passes
 #' may be judged for a subsample of the videos (see \code{\link{select_videos}}).
+#' A video in which the animal did not enter the focal area must be recorded
+#' as \code{0}, not as \code{NA}: otherwise it is missing from \code{y_0} and
+#' the density is overestimated (see the Details of
+#' \code{\link{format_station_data}}). A warning is given when the target
+#' species has \code{NA} pass counts but no judged video with \code{0} passes.
+#' A video with \code{0} passes has no staying time (\code{NA} in the staying
+#' time and censoring columns).
 #'
 #' @param detection_data A data frame of detection records with a station
 #'   column, a datetime column, a species column, a column with the number of
@@ -404,6 +411,9 @@ format_ssm_data <- function(detection_data,
     if (sum(!judged) > 0)
       message(sprintf("%d of %d video(s) of '%s' have NA passes (not judged): counted in N but not in y_0, y_1, ...",
                       sum(!judged), nrow(tgt), target_species))
+    # NA passes but no judged video with 0 passes: the videos without a pass may have been recorded as NA
+    if (sum(!judged) > 0 && !any(tgt$y[judged] == 0))
+      .warn_no_zero_pass(target_species, col_name_y)
     count$N <- as.integer(tabulate(tgt$Row, nbins = n_obs))
     K <- max(tgt$y[judged])
     ymat <- table(factor(tgt$Row[judged], levels = seq_len(n_obs)), factor(tgt$y[judged], levels = 0:K))

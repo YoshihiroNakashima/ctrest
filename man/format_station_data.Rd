@@ -34,7 +34,9 @@ removed before aggregation. For \code{"RAD-REST"}, they are treated as
 videos that were not judged: they are counted in \code{N} (total
 detections) but not in \code{y_0}, \code{y_1}, ..., so pass counts can be
 recorded for a random subsample of videos only. The number of such
-records is reported as a message.}
+records is reported as a message. A video in which the animal was detected
+but did not enter the focal area must be recorded as \code{0}, not as
+\code{NA} (see Details).}
 
 \item{model}{A string specifying the model type: \code{"REST"} or
 \code{"RAD-REST"}.}
@@ -52,4 +54,24 @@ whose pass count is \code{NA}) and columns \code{y_0}, \code{y_1}, ...
 Summarises per-video pass counts from detection records into station-level
 totals (REST) or pass-category distributions (RAD-REST) and joins with
 station metadata.
+}
+\details{
+\strong{\code{0} and \code{NA} in the number of passes.} \code{0} means that
+the video was judged and the animal did not enter the focal area; \code{NA}
+means that the number of passes was not judged. For \code{"REST"} the two
+give the same \code{Y}. For \code{"RAD-REST"} they do not: the density is
+proportional to \code{N} multiplied by the mean number of passes per video,
+and this mean is estimated from the judged videos (\code{y_0}, \code{y_1},
+...). If the videos without a pass are recorded as \code{NA}, they stay in
+\code{N} but are missing from \code{y_0}, so the mean number of passes per
+video is estimated from the videos with at least one pass only, and the
+density is overestimated by a factor of about 1 / (1 - p0), where p0 is the
+proportion of videos without a pass (for example 1.67 when p0 = 0.4). For
+this reason a warning is given for every species that has \code{NA} pass
+counts but no judged video with \code{0} passes. If the animal really
+entered the focal area in every judged video, the warning can be ignored.
+
+A video with \code{0} passes has no staying time: record \code{NA} in the
+staying time and censoring columns of such videos (see
+\code{\link{format_stay}}).
 }

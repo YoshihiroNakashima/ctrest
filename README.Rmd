@@ -132,9 +132,21 @@ head(station_data)
 | `DateTime` | Date and time of detection |
 | `Term` | Survey round / visit ID |
 | `Species` | Species detected |
-| `y` | Number of passes through the focal area in this clip |
-| `Stay` | Staying time (seconds) inside the focal area |
-| `Cens` | Censoring flag: `1` = right-censored (animal still in frame at clip end), `0` = observed |
+| `y` | Number of passes through the focal area in this clip (`0` = the animal was detected but did not enter the focal area; `NA` = not judged) |
+| `Stay` | Staying time (seconds) inside the focal area (`NA` when `y = 0` or when it was not measured) |
+| `Cens` | Censoring flag: `1` = right-censored (animal still in frame at clip end), `0` = observed (`NA` when `Stay` is `NA`) |
+
+> **`0` and `NA` in `y` are different.** `y = 0` means that the video
+> was judged and the animal did not enter the focal area. `y = NA` means
+> that the number of passes was not judged. For RAD-REST, a video with
+> `y = NA` is counted in the number of detections (`N`) but not in the
+> distribution of the number of passes per video. If the videos without
+> a pass are recorded as `NA` instead of `0`, the mean number of passes
+> per video is estimated from the videos with at least one pass only,
+> and the density is overestimated by a factor of about 1 / (1 − p0),
+> where p0 is the proportion of videos without a pass (1.67 when
+> p0 = 0.4). A video with `y = 0` has no staying time: leave `Stay`
+> and `Cens` as `NA` (not `0`).
 
 **`station_data`** has one row per camera station and contains:
 
@@ -171,7 +183,11 @@ For the REST model it produces a column `Y` (total passes per station).
 For RAD-REST it produces `N` (total detections) and columns `y_0`, `y_1`,
 `y_2`, ... (counts of *judged* videos with 0, 1, 2, ... passes). Videos whose
 pass count is `NA` are not judged: they are counted in `N` but not in
-`y_*`, so the sum of `y_*` can be smaller than `N`.
+`y_*`, so the sum of `y_*` can be smaller than `N`. Videos in which the
+animal did not enter the focal area must therefore be recorded as `0`,
+not `NA` (see the note above). `format_station_data()` gives a warning
+when a species has `NA` pass counts but no judged video with 0 passes,
+which suggests that the videos without a pass were recorded as `NA`.
 
 ```{r format-station}
 # REST
@@ -251,7 +267,9 @@ head(stay_data)
 The output contains `Station`, `Species`, `Stay` (seconds), `Cens`
 (0/1), and all covariates from `station_data`. Rows with missing or
 non-positive staying times are removed automatically, with a message
-reporting how many were dropped.
+reporting how many were dropped. In the example data these are the
+videos without a pass (`y = 0`), which have no staying time, and the
+`"Surveyor"` rows.
 
 ------------------------------------------------------------------------
 
@@ -1004,9 +1022,10 @@ declines in CityA from 15 to about 9 individuals / km² and increases in
 CityB from 8 to about 12.5; the detection rate peaks in October
 (seasonal effect +0.35 on the log scale) and is lowest in April (−0.35);
 the mean staying time is 6 s; and from April 2023 on the passes were
-judged for only half of the videos (`y = NA` for the others), as in a
-RAD-REST survey. See `?ssm_detection_data` for all values and
-`data-raw/DATASET_SSM.R` for the code that generated the data.
+judged for only half of the videos (`y`, `Stay` and `Cens` are `NA` for
+the others), as in a RAD-REST survey. See `?ssm_detection_data` for all
+values and `data-raw/DATASET_SSM.R` for the code that generated the
+data.
 
 ### Stage 1: Format the data
 
@@ -1253,6 +1272,15 @@ components) or using `activity_estimation = "kernel"` instead.
 **Density estimates differ between REST and RAD-REST.** This is expected
 when the subsample is small. RAD-REST inference is consistent but has
 wider uncertainty intervals. With large subsamples the two should agree.
+
+**The RAD-REST density is much higher than expected (or than REST).**
+Check how the videos in which the animal did not enter the focal area
+were recorded. They must have `y = 0`. If they have `y = NA`, they are
+treated as videos that were not judged: they are counted in `N` but are
+missing from `y_0`, so the mean number of passes per video and the
+density are overestimated. `format_station_data()` and
+`format_ssm_data()` give a warning when a species has `NA` pass counts
+but no judged video with 0 passes.
 
 **I want to convert density to abundance.** Multiply the mean density
 (individuals / km²) by the area of your study region in km². Use the
